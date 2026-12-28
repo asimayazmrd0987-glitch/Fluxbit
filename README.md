@@ -1,51 +1,72 @@
-# Fluxbit • Two-phone magnetic experiment
+# Fluxbit 2.0 | Find a repeatable range
 
-Fluxbit tests whether a nearby Android phone can detect changes in the local magnetic field when another phone varies its electrical load. A recording can also pick up motion in a static field, nearby electronics or the receiver’s own current. The app cannot communicate through Earth's field over long distances.
+Use two Android phones to test whether the receiving phone can pick up a pattern in its local magnetic readings. Fluxbit varies the sender's processor load or vibration motor. Each mode may produce a small magnetic field. Some phone pairs may show no detectable effect even at the closest gap. The app cannot send information through Earth's magnetic field over long distances.
 
-## First bit in 10 seconds
+## Install and set up
 
-1. Install the same Fluxbit APK on two Android 8.0 or newer phones. If Android prompts you, allow the app you used to open the file to install this APK, then turn that setting back off. For a local-only test use airplane mode, turn off Wi-Fi and Bluetooth, unplug chargers, and remove any magnetic cases and mounts.
-2. Open **Receive** on the phone with a working compass. Wait for the graph and a rate of at least 10 Hz. If the phone lacks a sensor, swap roles.
-3. On the other phone choose **Send → CPU → 1 bit → Random**. A manually selected 0 or 1 is useful for setup. CPU mode briefly varies processor load, which may produce a measurable change in the field around the battery or power traces. Stop if the phone gets hot.
-4. Lay the phones flat and still, edges a few millimeters apart without touching. Try different ends or rotate one phone **between** runs. Magnetometer and power component locations vary by device. Keep away from magnetic objects, metal tables and power cables.
-5. Tap both **Start** buttons within a second of each other. Keep both apps visible and hands away until the trial finishes. No clock synchronization or pairing is required.
-6. Record the receiver's guess, then tap **Reveal bit** on the sender. Save the CSV before starting another run. A single match can happen half the time by chance.
+1. Open **Fluxbit-2.0.apk** on both phones running Android 8.0 or newer. It uses the same application ID and signing certificate as the original Fluxbit test APK. The pulse timings have changed, so update both devices. If you allow installation from a file manager, turn that setting back off afterward.
+2. Unplug both phones. Remove magnetic cases, keep clear of metal surfaces and speakers, and turn on airplane mode with Wi-Fi and Bluetooth off. The only app permission is vibration.
+3. Select **Receive** on the phone with a working magnetometer. It should show a changing field reading and a sample rate of at least 10 Hz. Select **Send** on the other phone. Swap roles if needed.
+4. Lay the phones flat, side by side, with a few millimeters between the nearest surfaces. Keep them still and avoid contact. On the receiver, tap **Placement** or **Set gap to begin**. Enter the estimated gap in whole millimeters and select the arrangement. This is a manual measurement. The app cannot determine the spacing of the internal components.
 
-**Vibration** is an optional second pulse source. System settings may suppress the motor. Place phones on separate, stable supports to minimize movement of the receiver. Motion near a permanent magnet can produce large changes in the measured field. Even a successful vibration test cannot by itself establish a magnetic transmission mechanism.
+## Calibrate the pair
 
-## Test whether the effect repeats
+- Choose **Calibrate** and **CPU** on both phones. This takes 1 minute 28 seconds. Tap Start on both within one second. Leave both apps open. The first eight seconds measure background noise.
+- If the phones are out of reach, choose **Schedule by clock** instead. Confirm the same UTC time on both devices. The clocks must already agree within one second. Cancel and retry if the times differ. The app uses no network clock.
+- If the receiver recommends two letters, tap **Use pair for 1 bit**. On the sender, choose **1 bit** and set **Pair** to the same letters in order. The first represents 0 and the second represents 1.
+- If there is **No clear pair**, try different ends of the phones at the same gap, reduce the gap, or switch roles. The receiver's **Range log** shows the strongest qualifying scan at the current gap for the selected source. Restore the physical arrangement yourself. A quiet frequency or a good scan alone does not establish a transfer.
+- You can also try **Vibration** on both screens. A vibration scan takes 56 seconds. Use separate stable supports to reduce vibration transfer. System settings may suppress the motor. A vibrating phone can move its permanent magnets or the receiver, producing a signal unrelated to the changing electrical current.
 
-- Choose a placement and pulse source before collecting results. Select **20 bits** on both devices. A run takes 3 minutes 20 seconds. The sender picks independent random bits. Record the guesses before revealing the sender's sequence. Enter it on the receiver and tap **Score blind test**.
-- Run **Control** on the sender with the same setup and 20 new random bits. Control runs have the same timer but no intentional pulses. Repeat the active mode with devices farther apart. Keep all runs, including misses. If possible have a second person choose control or active mode without telling the receiver operator.
-- In one preselected 20-bit run with all readings available, random guessing gives 15 or more matches about 2.07% of the time. The displayed probability is for one run with independent random bits. It excludes missing guesses. Report missing counts. Repeatedly trying different positions and keeping the best score inflates the apparent evidence.
-- Look for consistent performance on fresh runs that falls toward chance in controls and with increased separation. If scores stay near chance, report no detectable effect for that setup. Even repeatable results require checking mechanical movement, timing artifacts and other local interference.
+## Send one bit
 
-## What is measured
+Select **1 bit** on both phones. Match the source, pair and **Per bit** setting. Choose **Random** on the sender for a blind trial. Start together. Write down the receiver's guess before tapping **Reveal bit**. A question mark indicates insufficient samples or a tie. Noise alone can produce a guess, including a correct one.
 
-Each 10-second slot starts with 2 seconds of quiet, followed by 8 seconds of alternating activity at 50% duty. Bit 0 uses 1 Hz, bit 1 uses 2.5 Hz. CPU mode uses up to three background-priority worker threads while the screen is active. Phones can throttle, suppress or delay the requested pulses. Leaving the app during a run cancels it.
+| Repeats | Active time per bit | Total for one bit | Total for 20 bits |
+|---:|---:|---:|---:|
+| 1 | 8 s | 16 s | 2 min 48 s |
+| 3 | 24 s | 32 s | 8 min 8 s |
+| 7 | 56 s | 1 min 4 s | 18 min 48 s |
+| 15 | 2 min | 2 min 8 s | Single-bit mode only |
+| 75 | 10 min | 10 min 8 s | Single-bit mode only |
 
-The receiver requests 125 samples per second, preferring the uncalibrated magnetometer and falling back to the calibrated one. Actual rates vary. The main graph centers each axis separately over four seconds and scales them together. The large value is the magnitude of the three reported components, which can include sensor bias.
+Try 3 or 7 repeats for a faint signal. Longer runs can also worsen performance if the phones move, heat up or drift out of sync. **Stop if either phone feels hot.** Let the sender cool before repeating. Fluxbit checks for severe thermal status on Android 10 and newer. Leaving the app during a run cancels it.
 
-Only readings from seconds 3 through 9 of each slot enter the detector. It removes a linear trend on each axis, applies a Hann window and evaluates Fourier components at actual sample times. The amplitude is the root sum of squares of the three axis peak amplitudes in microteslas. The larger of the two target amplitudes determines the guess. A tie, fewer than 60 samples or a gap above 250 ms produces a question mark. The heuristic “distinct” flag requires a peak above twice both the competing amplitude and the median amplitude at 0.5, 1.5, 2, 3, 3.5 and 4 Hz. This flag does not change the guess or remove weak trials from the score.
+## Measure range
 
-For a single bit, scroll down on the result to see a spectrum from 1 Hz to at most 50 Hz, limited by the sample rate. The app computes the discrete Fourier sum directly on a 1/6 Hz grid to accommodate irregular sample intervals. Sensor filtering and aliasing can affect the spectrum. A peak alone does not identify its source.
+1. Choose the same **20 bits**, pair, source and repeat count on both phones. The sender generates 20 new independent random bits. Start together. Leave the receiver untouched until it locks its guesses.
+2. Tap **Reveal answer code** on the sender. Type all nine digits on the receiver, including leading zeros, then tap **Score and save**. The code carries the ground truth and control flag for comparison only after recording has finished. Two check digits catch many transcription and configuration errors. Double-check settings and the displayed bits manually.
+3. At the same gap, collect **two active runs and one control**. On the sender only, open **Source** and choose the matching control. For example, use CPU control on the sender and keep CPU on the receiver. The control has the same timer and random bits with no requested pulses. If possible randomize the order and keep the receiving operator unaware of it.
+4. The log flags a gap when every active run scores at least 15/20, every control scores 6–14/20, all runs have 20 usable guesses, and the minimum run counts are met. It groups results by series, gap, placement, source, frequency pair and repeats. Missing or conflicting results remain visible and prevent that group from qualifying.
+5. Increase the gap in small steps. A possible sequence is 2, 5, 10, 20, 50 and 100 mm. These are test points, not performance estimates. Once results become unreliable, try an intermediate gap. Keep placement and settings fixed for a fair comparison. Repeat your best result on fresh data. For a new phone pair or environment, use **Start new series** in the log.
 
-**CSV** includes the phone's wall-clock start in Unix milliseconds, monotonic elapsed milliseconds, X/Y/Z in µT, 1-based slot, guess, target amplitudes, nearby-bin median, distinct flag, manually entered reference bit if scored, and sensor type (14 uncalibrated, 2 calibrated). Metrics repeat for each sample in a slot. An entirely missing slot has no rows. Record the sender mode, placement, distance and phone models separately.
+**Interpretation.** The displayed range is the farthest entered gap that meets this screening rule in the current series. It is not a physical maximum or evidence for a specific mechanism. A prespecified 20-bit test scores at least 15 matches by chance about 2.07% of the time. The per-run probability assumes independent random truth and excludes missing guesses. It does not correct for trying multiple placements, distances or settings. Report all attempts. Mechanical motion, shared interference and timing can all affect the result.
 
-## Privacy and build
+## Save your measurements
 
-The only requested permission is VIBRATE. There is no network, microphone, camera or location access. Readings stay in memory unless you use Android's document picker to export CSV. Choose a local folder for offline storage.
+- **Save readings as CSV** exports sensor samples for the most recent receiver run. Save before leaving that result. For a 20-bit run, score first to include the true bits and control status. Choose a local folder for offline storage.
+- **Range log → Export all series as CSV** includes calibration summaries and scored 20-bit runs, including earlier series. The screen shows the latest 30 individual entries in the current series and grouped results. Single-bit practice runs do not count toward range.
+- The receiver saves setup and summaries in private app storage. Raw samples are held in memory. Clearing app storage or uninstalling deletes local history. Fluxbit has no microphone, location, camera or internet permission.
 
-Open the project in Android Studio using JDK 17 and Gradle 8.9 with Android SDK 35. Alternatively, on Linux with a JDK, zip, Android platform 35 and build-tools 35.0.0 installed, set ANDROID_HOME and run `./build.sh`. The script creates a local test signing key outside the project. Use a separate release key for distribution. A rebuild with a different key requires uninstalling the previous test APK first. The supplied APK is signed as a test build.
+## Measurement details
 
-Run the standalone detector checks from the project root with a JDK.
+The app requests 125 samples per second, preferring uncalibrated three-axis magnetic data. The live chart centers each axis separately. Each 8-second block uses the middle 6 seconds to tolerate different start times. A block needs at least 60 readings, no gap over 250 ms and a mean sample rate at least 2.2 times each tested frequency. The displayed spectrum covers 0.5 Hz to the lower of 50 Hz or that rate limit, in 1/6 Hz increments.
 
-```sh
+CPU calibration tests 0.5, 1, 2, 2.5, 4, 5, 10, 12.5, 25 and 50 Hz. Vibration uses the first six. Calibration compares each pilot with the larger of the quiet tone amplitude and local spectral backgrounds. Both selected tones need at least 2.5× contrast. The app maximizes the weaker contrast and avoids pairs with frequency ratios of 3, 5 and 7. A pilot can still be a noise peak.
+
+The detector removes a linear trend, applies a Hann window and uses sine and cosine matched filters on actual sensor timestamps. It estimates stationary interference from the quiet block, subtracts a reduced complex reference and weights evidence against nearby frequencies. It reverses the pulse phase every other repetition and compensates before summing the three-axis complex measurements. Strong majority votes can correct isolated corrupted repetitions. A majority of usable repeats is required. Displayed contrasts are heuristics. The single-bit plot shows the first repeat before reference subtraction.
+
+The CPU sender uses at most three background-priority workers during a visible run. Android can change actual CPU load and motor timing. Neither the requested pulse frequency nor the sender's display proves that a field was generated.
+
+## Build and test
+
+Open this project in Android Studio with JDK 17, Android SDK 35 and Gradle 8.9. Run the Robolectric test using the IDE or `gradle :app:testDebugUnitTest`. The test simulates sender and receiver screens, scheduling, score entry, log grouping, CSV output and cancellation. For a direct Linux SDK build, set ANDROID_HOME and run `./build.sh` with JDK 17, zip, Android platform 35 and build-tools 35.0.0. This creates a separate local test key. A self-built APK with another key cannot update the supplied signed build. Export logs before uninstalling.
+
+Run the deterministic signal-processing tests with a JDK from the project root.
+
+```bash
 mkdir -p test-classes
-javac -d test-classes app/src/main/java/lab/fluxbit/Detector.java test/DetectorTest.java
-java -cp test-classes DetectorTest
+javac -d test-classes app/src/main/java/lab/fluxbit/{Detector,Protocol,RangeBook}.java test/DetectorTest.java
+java -cp test-classes lab.fluxbit.DetectorTest
 ```
 
-The test exercises synthetic data only. A successful simulation does not demonstrate signal transfer between physical devices.
-
-The Robolectric test in `app/src/test` runs against a simulated Android 15 framework with a mock magnetic sensor. It checks both roles, control timing, decoding, preparing a CSV, cancellation, and missing data in a 20-bit run. Run it in Android Studio or use `gradle :app:testDebugUnitTest` with Gradle 8.9.
+All software tests use simulated inputs. Actual detection and range require physical measurements.

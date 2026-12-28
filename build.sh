@@ -19,5 +19,5 @@ mkdir -p "$(dirname "$key")"
 if [ ! -f "$key" ]; then
   keytool -genkeypair -keystore "$key" -storepass android -keypass android -alias fluxbit -keyalg RSA -keysize 2048 -validity 10000 -dname 'CN=Fluxbit local test'
 fi
-"$tools/apksigner" sign --ks "$key" --ks-pass pass:android --out "$PWD/Fluxbit.apk" "$out/aligned.apk"
-"$tools/apksigner" verify --verbose "$PWD/Fluxbit.apk"
+"$tools/apksigner" sign --ks "$key" --ks-pass pass:android --out "$PWD/Fluxbit-2.0.apk" "$out/aligned.apk"
+"$tools/apksigner" verify --verbose "$PWD/Fluxbit-2.0.apk"

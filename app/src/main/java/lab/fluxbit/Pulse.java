@@ -5,64 +5,70 @@ import android.os.*;
 import java.util.ArrayList;
 import java.util.concurrent.locks.LockSupport;
 
-/** A bounded foreground experiment. It never reads any personal data. */
+/** Bounded foreground experiment. No file access, external inputs or services. */
 final class Pulse {
     private final ArrayList<Thread> workers = new ArrayList<>();
     private final Vibrator vibrator;
     private boolean vibrating;
+    volatile boolean failed;
     private volatile double sink;
-    Pulse(Context context) { vibrator = context.getSystemService(Vibrator.class); }
-    boolean canVibrate() { return vibrator != null && vibrator.hasVibrator(); }
+    Pulse(Context context) { vibrator=context.getSystemService(Vibrator.class); }
+    boolean canVibrate() { return vibrator!=null && vibrator.hasVibrator(); }
 
-    void start(String bits, int method, long startNs) {
-        if (method==2) return; // Null control
-        if (method==1) {
-            ArrayList<Long> timing=new ArrayList<>();
-            for (int i=0;i<bits.length();i++) {
-                int half=Detector.halfPeriod(bits.charAt(i));
-                for (int t=0;t<Detector.ACTIVE;t+=2*half) {
-                    // Each pair is OFF, ON. Carry the preceding half-period across slots.
-                    long off = half;
-                    if (t==0) off=Detector.LEAD+(i==0 ? 0 : Detector.halfPeriod(bits.charAt(i-1)));
-                    timing.add(off);
-                    timing.add((long)half);
-                }
-            }
-            long[] waveform=new long[timing.size()];
-            for (int i=0;i<waveform.length;i++) waveform[i]=timing.get(i);
+    private static void waitUntil(long target) {
+        long delay;
+        while (!Thread.currentThread().isInterrupted() &&
+               (delay=target-SystemClock.elapsedRealtimeNanos())>0) LockSupport.parkNanos(delay);
+    }
+
+    void start(Protocol plan,String truth,boolean control,long startNs) {
+        failed=false;
+        if(control) return;
+        if(plan.source==1) {
             vibrating=true;
-            vibrator.vibrate(VibrationEffect.createWaveform(waveform, -1));
-            return;
+            Thread t=new Thread(()->{
+                try {
+                    for(int i=1;i<plan.blocks;i++) {
+                        int half=plan.half(i,truth);
+                        long[] pattern=new long[Protocol.BLOCK/half+1];
+                        int index=plan.reverse(i) ? 0 : 1;
+                        for(int j=0;j<Protocol.BLOCK/half;j++) pattern[index++]=half;
+                        waitUntil(startNs+i*Protocol.BLOCK*1000000L);
+                        synchronized(Pulse.this) {
+                            if(!vibrating || Thread.currentThread().isInterrupted()) return;
+                            vibrator.vibrate(VibrationEffect.createWaveform(pattern,-1));
+                        }
+                    }
+                } catch(RuntimeException error) { failed=true; }
+            },"Fluxbit-motor");
+            workers.add(t); t.start(); return;
         }
         int count=Math.min(3,Math.max(1,Runtime.getRuntime().availableProcessors()-1));
-        for (int i=0;i<count;i++) {
-            Thread thread=new Thread(() -> {
+        for(int i=0;i<count;i++) {
+            Thread t=new Thread(()->{
                 android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND);
                 double acc=1;
-                while (!Thread.currentThread().isInterrupted()) {
-                    long ms=(SystemClock.elapsedRealtimeNanos()-startNs)/1000000L;
-                    int slot=(int)(ms/Detector.SLOT);
-                    if (slot>=bits.length()) break;
-                    int local=(int)(ms%Detector.SLOT)-Detector.LEAD;
-                    int half=Detector.halfPeriod(bits.charAt(slot));
-                    if (local<0 || (local/half)%2==1) {
-                        int wait=local<0 ? -local : half-local%half;
-                        LockSupport.parkNanos(1000000L*wait);
+                waitUntil(startNs+Protocol.BLOCK*1000000L);
+                while(!Thread.currentThread().isInterrupted()) {
+                    int ms=(int)((SystemClock.elapsedRealtimeNanos()-startNs)/1000000L);
+                    int block=ms/Protocol.BLOCK;
+                    if(block>=plan.blocks) break;
+                    int local=ms%Protocol.BLOCK, half=plan.half(block,truth);
+                    if(((local/half)%2==1) != plan.reverse(block)) {
+                        waitUntil(startNs+(ms+half-local%half)*1000000L);
                     } else {
-                        for (int j=0;j<12000;j++) acc=Math.sqrt(acc+j);
+                        for(int j=0;j<6000;j++) acc=Math.sqrt(acc+j);
                         sink=acc;
                     }
                 }
-            },"Fluxbit-pulse-"+i);
-            workers.add(thread);
-            thread.start();
+            },"Fluxbit-load-"+i);
+            workers.add(t); t.start();
         }
     }
-
-    void stop() {
-        for (Thread thread:workers) thread.interrupt();
+    synchronized void stop() {
+        for(Thread t:workers) t.interrupt();
         workers.clear();
-        if (vibrating) vibrator.cancel();
+        if(vibrating) vibrator.cancel();
         vibrating=false;
     }
 }
